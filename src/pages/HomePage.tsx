@@ -11,7 +11,7 @@ import type { ProcessGetResponse } from 'uipath-sdk';
 export function HomePage() {
   const { data: processes, isLoading, error, refetch } = useUiPathProcesses();
   // Handle pagination from UiPath SDK - processes could be array or paginated response
-  const processArray = Array.isArray(processes) ? processes : processes?.value || [];
+  const processArray = Array.isArray(processes) ? processes : (processes as any)?.value || [];
   const handleRefresh = () => {
     refetch();
   };
@@ -114,28 +114,28 @@ export function HomePage() {
                   ) : processArray.length > 0 ? (
                     // Process Data Rows
                     processArray.map((process: ProcessGetResponse) => (
-                      <TableRow 
-                        key={process.Id} 
+                      <TableRow
+                        key={process.id}
                         className="border-b border-gray-200 hover:bg-gray-50 transition-colors duration-150"
                       >
                         <TableCell className="px-6 py-4">
                           <div className="font-medium text-gray-900">
-                            {process.Name || 'Unnamed Process'}
+                            {process.name || 'Unnamed Process'}
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <code className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded font-mono">
-                            {process.Key || 'N/A'}
+                            {process.key || 'N/A'}
                           </code>
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <span className="text-sm text-gray-900 font-medium">
-                            {process.ProcessVersion || 'N/A'}
+                            {process.packageVersion || 'N/A'}
                           </span>
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <div className="text-sm text-gray-600 max-w-md">
-                            {process.Description || 'No description available'}
+                            {process.description || 'No description available'}
                           </div>
                         </TableCell>
                       </TableRow>
