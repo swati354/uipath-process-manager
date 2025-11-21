@@ -1,105 +1,213 @@
-# UiPath Dashboard Template
+# UiPath Process Manager
 
-A comprehensive **frontend-only** React dashboard template pre-configured with the UiPath TypeScript SDK for building automation management applications.
+A professional enterprise application for viewing and managing UiPath Orchestrator processes in a clean, information-dense dashboard.
 
-## ⚠️ IMPORTANT: Real Data Only
-**This template uses REAL data from your UiPath environment. NEVER create mock, dummy, or placeholder data. All React Query hooks fetch live data from the configured UiPath SDK.**
+[cloudflarebutton]
 
-## ⚠️ IMPORTANT: Pre-configured Authentication
-**UiPath SDK credentials are hardcoded in `src/lib/uipath.ts`. DO NOT modify authentication or use environment variables. Just use the existing `uipath` client directly.**
+## Overview
 
-## Features
+UiPath Process Manager is a meticulously designed, professional enterprise application that offers UiPath customers a streamlined, information-dense interface for viewing and monitoring their Orchestrator processes. The application prioritizes a clean, corporate aesthetic and functional design, presenting process information in an easily digestible, table-based format that aligns with enterprise-grade business intelligence and admin dashboards.
 
-✅ **Pre-configured UiPath SDK** - Authentication and client setup ready to use
-✅ **React Query Hooks** - Efficient data fetching for all UiPath services
-✅ **UiPath-Branded Components** - Professional UI components for processes, queues, tasks
-✅ **Real-time Updates** - Automatic polling and refetching
-✅ **TypeScript** - Full type safety throughout
-✅ **Responsive Design** - Beautiful UI that works on all devices
-✅ **Pure Frontend** - No backend needed, SDK runs directly in browser
+## Key Features
 
-## Quick Start
+- **Real-time Process Monitoring**: View all UiPath Orchestrator processes with automatic data refresh
+- **Information-Dense Dashboard**: Maximizes relevant data visibility without sacrificing readability
+- **Professional UI**: Corporate aesthetic with neutral color palette and conservative typography
+- **Responsive Design**: Optimized for desktop with graceful tablet adaptation
+- **Error Handling**: Comprehensive error states and user feedback
+- **Loading States**: Skeleton animations for improved perceived performance
 
+## Technology Stack
+
+- **Frontend**: React 18 with TypeScript
+- **Build Tool**: Vite
+- **Styling**: TailwindCSS with shadcn/ui components
+- **UiPath Integration**: Official UiPath TypeScript SDK
+- **Data Fetching**: @tanstack/react-query for caching and state management
+- **Icons**: Lucide React
+- **Deployment**: Cloudflare Pages
+- **Package Manager**: Bun
+
+## Prerequisites
+
+- [Bun](https://bun.sh/) installed on your system
+- UiPath Orchestrator access with valid credentials
+- Modern web browser
+
+## Installation
+
+1. Clone the repository:
 ```bash
-npm install
-npm run dev
+git clone <repository-url>
+cd uipath-process-manager
 ```
 
-## Available UiPath Services
+2. Install dependencies:
+```bash
+bun install
+```
 
-- **Processes** - View and start automation processes
-- **Queues** - Monitor queue items and status
-- **Tasks** - Manage Action Center tasks
-- **Assets** - Access orchestrator assets
-- **Maestro** - Control agentic process instances
+3. Configure UiPath credentials by creating a `.env` file in the project root:
+```env
+VITE_UIPATH_BASE_URL=https://your-uipath-instance.com
+VITE_UIPATH_ORG_NAME=your-organization-name
+VITE_UIPATH_TENANT_NAME=your-tenant-name
+VITE_UIPATH_ACCESS_TOKEN=your-access-token
+```
 
-## Pre-built Components
+**Note**: These credentials are automatically populated when you create an app while logged in with UiPath SSO.
 
-- `ProcessCard` - Display and manage processes
-- `QueueMonitor` - Real-time queue monitoring
-- `TaskCard` - Action Center task management
-- `JobStatusBadge` - Color-coded status indicators
+## Development
+
+Start the development server:
+```bash
+bun run dev
+```
+
+The application will be available at `http://localhost:3000`.
+
+### Available Scripts
+
+- `bun run dev` - Start development server
+- `bun run build` - Build for production
+- `bun run preview` - Preview production build locally
+- `bun run lint` - Run ESLint
 
 ## Project Structure
 
 ```
 src/
-├── lib/
-│   └── uipath.ts              # UiPath SDK client
-├── hooks/
-│   ├── useUiPathProcesses.ts  # Process hooks
-│   ├── useUiPathQueues.ts     # Queue hooks
-│   ├── useUiPathTasks.ts      # Task hooks
-│   ├── useUiPathAssets.ts     # Asset hooks
-│   └── useUiPathMaestro.ts    # Maestro hooks
 ├── components/
-│   └── uipath/                # UiPath components
-│       ├── ProcessCard.tsx
-│       ├── QueueMonitor.tsx
-│       ├── TaskCard.tsx
-│       └── JobStatusBadge.tsx
-└── pages/
-    └── DashboardPage.tsx      # Example dashboard
+│   ├── ui/              # shadcn/ui components
+│   ├── uipath/          # UiPath-specific components
+│   └── layout/          # Layout components
+├── hooks/               # React Query hooks for UiPath services
+├── lib/                 # Utilities and UiPath SDK configuration
+├── pages/               # Application pages
+└── main.tsx            # Application entry point
 ```
 
-## Usage Example
+## Usage
+
+### Main Dashboard
+
+The application displays a comprehensive table of all UiPath Orchestrator processes with the following information:
+
+- **Process Name**: Display name of the process
+- **Key**: Unique process identifier
+- **Version**: Current process version
+- **Description**: Process description
+
+### Features
+
+- **Automatic Refresh**: Process data refreshes every 30 seconds
+- **Loading States**: Skeleton loaders during data fetching
+- **Error Handling**: Clear error messages with retry options
+- **Empty States**: Helpful guidance when no processes are found
+
+### UiPath Integration
+
+The application uses pre-configured React Query hooks for UiPath services:
 
 ```typescript
-import { useUiPathProcesses, useStartProcess } from '@/hooks/useUiPathProcesses';
-import { ProcessCard } from '@/components/uipath/ProcessCard';
+import { useUiPathProcesses } from '@/hooks/useUiPathProcesses';
 
-export function MyPage() {
-  // ✅ Hook returns REAL data from UiPath - no mock data needed
-  const { data: processes, isLoading } = useUiPathProcesses();
-  const { mutate: startProcess } = useStartProcess();
-
+function ProcessList() {
+  const { data: processes, isLoading, error } = useUiPathProcesses();
+  
+  if (isLoading) return <LoadingSkeleton />;
+  if (error) return <ErrorAlert error={error} />;
+  
   return (
-    <div className="grid gap-4">
-      {/* ✅ processes contains REAL data from your UiPath Orchestrator */}
-      {processes?.map(process => (
-        <ProcessCard
-          key={process.id}
-          process={process}
-          onStart={(key) => startProcess({ processKey: key })}
-        />
-      ))}
-    </div>
+    <ProcessTable processes={processes} />
   );
 }
 ```
 
-**❌ DO NOT create mock data:**
+## Configuration
+
+### Environment Variables
+
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `VITE_UIPATH_BASE_URL` | UiPath instance URL | Yes |
+| `VITE_UIPATH_ORG_NAME` | Organization name | Yes |
+| `VITE_UIPATH_TENANT_NAME` | Tenant name | Yes |
+| `VITE_UIPATH_ACCESS_TOKEN` | Access token or PAT | Yes |
+
+### Folder Scoping
+
+Most UiPath operations support optional folder filtering:
+
 ```typescript
-// ❌ NO - Don't do this
-const mockProcesses = [{ id: 1, name: 'Fake' }];
+const { data: processes } = useUiPathProcesses(folderId);
 ```
 
-## Documentation
+## Deployment
 
-- See `prompts/usage.md` for detailed usage instructions
-- UiPath SDK: https://github.com/UiPath/uipath-typescript
-- React Query: https://tanstack.com/query
+### Cloudflare Pages
+
+[cloudflarebutton]
+
+1. Build the application:
+```bash
+bun run build
+```
+
+2. Deploy to Cloudflare Pages:
+```bash
+npx wrangler pages deploy dist
+```
+
+### Manual Deployment
+
+The build creates a static site in the `dist/` directory that can be deployed to any static hosting service:
+
+- Cloudflare Pages
+- Vercel
+- Netlify
+- AWS S3 + CloudFront
+- GitHub Pages
+
+## Development Guidelines
+
+### UiPath SDK Usage
+
+- **Always use React Query hooks** - Never call SDK directly
+- **Handle pagination** - UiPath SDK returns paginated responses
+- **Use exact UiPath terminology** - "Process" not "workflow", "Task" not "todo"
+- **Never mock data** - Always use real UiPath SDK calls
+
+### Code Standards
+
+- Follow TypeScript best practices
+- Use shadcn/ui components for consistency
+- Implement proper error boundaries
+- Handle loading and empty states
+- Follow responsive design principles
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Commit your changes: `git commit -am 'Add some feature'`
+4. Push to the branch: `git push origin feature/your-feature`
+5. Submit a pull request
 
 ## License
 
-MIT
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Support
+
+For issues and questions:
+
+1. Check the [UiPath SDK documentation](https://docs.uipath.com/)
+2. Review existing issues in the repository
+3. Create a new issue with detailed information
+
+## Acknowledgments
+
+- Built with the official UiPath TypeScript SDK
+- UI components powered by shadcn/ui
+- Deployed on Cloudflare Pages
