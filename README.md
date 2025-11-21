@@ -2,7 +2,7 @@
 
 A professional enterprise application for viewing and managing UiPath Orchestrator processes in a clean, information-dense dashboard.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/swati354/uipath-process-manager)
 
 ## Overview
 
@@ -147,7 +147,7 @@ const { data: processes } = useUiPathProcesses(folderId);
 
 ### Cloudflare Pages
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/swati354/uipath-process-manager)
 
 1. Build the application:
 ```bash
