@@ -1,148 +1,179 @@
-// Home page of the app, Currently a demo page for demonstration.
-// Please rewrite this file to implement your own logic. Do not replace or delete it, simply rewrite this HomePage.tsx file.
-import { useEffect } from 'react'
-import { Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { Toaster, toast } from '@/components/ui/sonner'
-import { create } from 'zustand'
-import { useShallow } from 'zustand/react/shallow'
-import { AppLayout } from '@/components/layout/AppLayout'
-
-// Timer store: independent slice with a clear, minimal API, for demonstration
-type TimerState = {
-  isRunning: boolean;
-  elapsedMs: number;
-  start: () => void;
-  pause: () => void;
-  reset: () => void;
-  tick: (deltaMs: number) => void;
-}
-
-const useTimerStore = create<TimerState>((set) => ({
-  isRunning: false,
-  elapsedMs: 0,
-  start: () => set({ isRunning: true }),
-  pause: () => set({ isRunning: false }),
-  reset: () => set({ elapsedMs: 0, isRunning: false }),
-  tick: (deltaMs) => set((s) => ({ elapsedMs: s.elapsedMs + deltaMs })),
-}))
-
-// Counter store: separate slice to showcase multiple stores without coupling
-type CounterState = {
-  count: number;
-  inc: () => void;
-  reset: () => void;
-}
-
-const useCounterStore = create<CounterState>((set) => ({
-  count: 0,
-  inc: () => set((s) => ({ count: s.count + 1 })),
-  reset: () => set({ count: 0 }),
-}))
-
-function formatDuration(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
-
+import React from 'react';
+import { useUiPathProcesses } from '@/hooks/useUiPathProcesses';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AlertCircle, Activity, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Toaster } from '@/components/ui/sonner';
+import type { ProcessGetResponse } from 'uipath-sdk';
 export function HomePage() {
-  // Select only what is needed to avoid unnecessary re-renders
-  const { isRunning, elapsedMs } = useTimerStore(
-    useShallow((s) => ({ isRunning: s.isRunning, elapsedMs: s.elapsedMs })),
-  )
-  const start = useTimerStore((s) => s.start)
-  const pause = useTimerStore((s) => s.pause)
-  const resetTimer = useTimerStore((s) => s.reset)
-  const count = useCounterStore((s) => s.count)
-  const inc = useCounterStore((s) => s.inc)
-  const resetCount = useCounterStore((s) => s.reset)
-
-  // Drive the timer only while running; avoid update-depth issues with a scoped RAF
-  useEffect(() => {
-    if (!isRunning) return
-    let raf = 0
-    let last = performance.now()
-    const loop = () => {
-      const now = performance.now()
-      const delta = now - last
-      last = now
-      // Read store API directly to keep effect deps minimal and stable
-      useTimerStore.getState().tick(delta)
-      raf = requestAnimationFrame(loop)
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [isRunning])
-
-  const onPleaseWait = () => {
-    inc()
-    if (!isRunning) {
-      start()
-      toast.success('Building your app…', {
-        description: 'Hang tight, we\'re setting everything up.',
-      })
-    } else {
-      pause()
-      toast.info('Taking a short pause', {
-        description: 'We\'ll continue shortly.',
-      })
-    }
-  }
-
-  const formatted = formatDuration(elapsedMs)
-
+  const { data: processes, isLoading, error, refetch } = useUiPathProcesses();
+  // Handle pagination from UiPath SDK - processes could be array or paginated response
+  const processArray = Array.isArray(processes) ? processes : processes?.value || [];
+  const handleRefresh = () => {
+    refetch();
+  };
   return (
-    <AppLayout>
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 overflow-hidden relative">
-        <ThemeToggle />
-        <div className="absolute inset-0 bg-gradient-rainbow opacity-10 dark:opacity-20 pointer-events-none" />
-        <div className="text-center space-y-8 relative z-10 animate-fade-in">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center shadow-primary floating">
-              <Sparkles className="w-8 h-8 text-white rotating" />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="py-8 md:py-10 lg:py-12">
+        {/* Header Section */}
+        <header className="space-y-2 mb-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-[#FA4616] to-[#E55A1B] flex items-center justify-center">
+                <Activity className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">UiPath Process Manager</h1>
+                <p className="text-base text-muted-foreground">
+                  Monitor and manage your UiPath Orchestrator processes
+                </p>
+              </div>
             </div>
-          </div>
-          <h1 className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight">
-            Creating your <span className="text-gradient">app</span>
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto text-pretty">
-            Your application would be ready soon.
-          </p>
-          <div className="flex justify-center gap-4">
-            <Button 
-              size="lg"
-              onClick={onPleaseWait}
-              className="btn-gradient px-8 py-4 text-lg font-semibold hover:-translate-y-0.5 transition-all duration-200"
-              aria-live="polite"
+            <Button
+              onClick={handleRefresh}
+              variant="outline"
+              size="sm"
+              disabled={isLoading}
+              className="flex items-center gap-2"
             >
-              Please Wait
+              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+              Refresh
             </Button>
           </div>
-          <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-            <div>
-              Time elapsed: <span className="font-medium tabular-nums text-foreground">{formatted}</span>
+        </header>
+        {/* Error Alert */}
+        {error && (
+          <Alert variant="destructive" className="mb-6">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Connection Error</AlertTitle>
+            <AlertDescription>
+              Failed to load processes from UiPath Orchestrator: {error.message}
+              <br />
+              <span className="text-sm mt-2 block">
+                Please check your UiPath credentials and network connection.
+              </span>
+            </AlertDescription>
+          </Alert>
+        )}
+        {/* Process Data Table */}
+        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+          <CardHeader className="border-b border-gray-200 bg-gray-50">
+            <CardTitle className="text-xl font-semibold text-gray-900">
+              Process Inventory
+            </CardTitle>
+            <CardDescription className="text-gray-600">
+              {isLoading 
+                ? 'Loading processes...' 
+                : `${processArray.length} process${processArray.length !== 1 ? 'es' : ''} available`
+              }
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-b border-gray-200 bg-gray-50">
+                    <TableHead className="text-sm font-semibold text-gray-700 uppercase px-6 py-4 text-left">
+                      Process Name
+                    </TableHead>
+                    <TableHead className="text-sm font-semibold text-gray-700 uppercase px-6 py-4 text-left">
+                      Key
+                    </TableHead>
+                    <TableHead className="text-sm font-semibold text-gray-700 uppercase px-6 py-4 text-left">
+                      Version
+                    </TableHead>
+                    <TableHead className="text-sm font-semibold text-gray-700 uppercase px-6 py-4 text-left">
+                      Description
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    // Loading State Skeletons
+                    <>
+                      {[1, 2, 3, 4, 5].map((i) => (
+                        <TableRow key={i} className="border-b border-gray-200">
+                          <TableCell className="px-6 py-4">
+                            <Skeleton className="h-4 w-48 bg-gray-100" />
+                          </TableCell>
+                          <TableCell className="px-6 py-4">
+                            <Skeleton className="h-4 w-32 bg-gray-100" />
+                          </TableCell>
+                          <TableCell className="px-6 py-4">
+                            <Skeleton className="h-4 w-16 bg-gray-100" />
+                          </TableCell>
+                          <TableCell className="px-6 py-4">
+                            <Skeleton className="h-4 w-64 bg-gray-100" />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </>
+                  ) : processArray.length > 0 ? (
+                    // Process Data Rows
+                    processArray.map((process: ProcessGetResponse) => (
+                      <TableRow 
+                        key={process.Id} 
+                        className="border-b border-gray-200 hover:bg-gray-50 transition-colors duration-150"
+                      >
+                        <TableCell className="px-6 py-4">
+                          <div className="font-medium text-gray-900">
+                            {process.Name || 'Unnamed Process'}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
+                          <code className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded font-mono">
+                            {process.Key || 'N/A'}
+                          </code>
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
+                          <span className="text-sm text-gray-900 font-medium">
+                            {process.ProcessVersion || 'N/A'}
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
+                          <div className="text-sm text-gray-600 max-w-md">
+                            {process.Description || 'No description available'}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    // Empty State
+                    <TableRow>
+                      <TableCell colSpan={4} className="px-6 py-12 text-center">
+                        <div className="flex flex-col items-center space-y-3">
+                          <div className="h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center">
+                            <Activity className="h-6 w-6 text-gray-400" />
+                          </div>
+                          <div className="space-y-1">
+                            <p className="text-sm font-medium text-gray-900">
+                              No processes found
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              Create processes in UiPath Orchestrator to see them here.
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
             </div>
-            <div>
-              Coins: <span className="font-medium tabular-nums text-foreground">{count}</span>
-            </div>
-          </div>
-          <div className="flex justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => { resetTimer(); resetCount(); toast('Reset complete') }}>
-              Reset
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => { inc(); toast('Coin added') }}>
-              Add Coin
-            </Button>
-          </div>
-        </div>
-        <footer className="absolute bottom-8 text-center text-muted-foreground/80">
-          <p>Powered by Cloudflare</p>
+          </CardContent>
+        </Card>
+        {/* Footer */}
+        <footer className="mt-12 pt-8 border-t border-gray-200 text-center">
+          <p className="text-sm text-muted-foreground">
+            © Powered by UiPath
+          </p>
         </footer>
+        {/* Toast Notifications */}
         <Toaster richColors closeButton />
       </div>
-    </AppLayout>
-  )
+    </div>
+  );
 }
